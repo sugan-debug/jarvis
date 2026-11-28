@@ -1,0 +1,1047 @@
+<title>JARVIS Cyber Defense</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="theme-color" content="#05070b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap">
+<style>
+/* Layout: phone-first SOC console. Sticky status bar, one column of panels, fixed bottom tab bar. Single dark look by design. */
+:root{
+  color-scheme: dark;
+  --bg:#05070b;
+  --panel:#0a1322;
+  --panel-2:#0e1a2e;
+  --line:#1a2943;
+  --fg:#dce7f6;
+  --muted:#8197b6;
+  --accent:#2e9bff;
+  --accent-soft:rgba(46,155,255,.14);
+  --crit:#ff4d5e;
+  --high:#ff8a3d;
+  --med:#f0c548;
+  --low:#3ecf8e;
+  --info:#6f8db8;
+  --font-ui:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ta:"Noto Sans Tamil", "Tamil Sangam MN", "Tamil MN", system-ui, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --nav-h:62px;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--font-ui);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:0 calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 24px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
+[lang="ta"],.ta{font-family:var(--font-ta)}
+a{color:var(--accent)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:linear-gradient(var(--bg) 80%, transparent);
+  padding-block:12px 10px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:34px;height:34px;border-radius:9px;border:1px solid var(--accent);display:grid;place-items:center;flex:none;
+  background:radial-gradient(circle at 50% 40%, rgba(46,155,255,.35), transparent 70%)}
+.brand h1{font-size:15px;letter-spacing:.14em;margin:0;font-weight:700;white-space:nowrap}
+.brand small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{background:none;border:0;padding:6px 9px;font-size:12px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg)}
+
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.panel h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.panel h3{font-size:16px;margin:0 0 6px;text-wrap:balance}
+.muted{color:var(--muted)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.small{font-size:13px}
+p{margin:0 0 8px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* status strip */
+.status{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(46,155,255,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(46,155,255,0)}100%{box-shadow:0 0 0 0 rgba(46,155,255,0)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpi b{display:block;font-family:var(--font-mono);font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;color:var(--muted)}
+
+/* modules */
+.mods{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mod{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left;cursor:default}
+.mod.go{cursor:pointer}
+.mod.go:hover{border-color:var(--accent)}
+.mod strong{font-size:13.5px;line-height:1.3}
+.mod .ta{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);width:fit-content}
+.chip.live{color:var(--low);border-color:rgba(62,207,142,.4)}
+.chip.part{color:var(--med);border-color:rgba(240,197,72,.4)}
+.chip.demo{color:var(--accent);border-color:rgba(46,155,255,.5);background:var(--accent-soft)}
+.chip.no{color:var(--crit);border-color:rgba(255,77,94,.4)}
+
+/* input */
+textarea,input[type=text],input[type=search],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-family:var(--font-mono);font-size:14px}
+textarea{min-height:84px;resize:vertical}
+.btn{background:var(--accent);color:#03101f;border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--crit);border:1px solid rgba(255,77,94,.45)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:8px}
+.samples{display:flex;gap:6px;flex-wrap:wrap}
+.samples button{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;color:var(--fg)}
+.samples button:hover{border-color:var(--accent)}
+
+/* result */
+.verdict{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center}
+@media (max-width:380px){.verdict{grid-template-columns:1fr}}
+.gauge{width:100%;max-width:132px;height:auto;display:block}
+.gauge text{font-family:var(--font-mono)}
+.cat{font-size:20px;font-weight:700;margin:0;text-wrap:balance}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.notice{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.notice.warn{border-color:rgba(240,197,72,.45)}
+.finding{border:1px solid var(--line);border-left-width:4px;border-radius:10px;background:var(--panel-2);overflow:hidden}
+.finding summary{list-style:none;cursor:pointer;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.finding summary::-webkit-details-marker{display:none}
+.finding .t{font-weight:600;font-size:14px}
+.finding .body{padding:0 12px 12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.finding .ev{font-family:var(--font-mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;overflow-wrap:anywhere}
+.sev{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.s-critical{border-left-color:var(--crit)} .sev.s-critical{background:rgba(255,77,94,.16);color:var(--crit)}
+.s-high{border-left-color:var(--high)} .sev.s-high{background:rgba(255,138,61,.16);color:var(--high)}
+.s-medium{border-left-color:var(--med)} .sev.s-medium{background:rgba(240,197,72,.14);color:var(--med)}
+.s-low{border-left-color:var(--low)} .sev.s-low{background:rgba(62,207,142,.12);color:var(--low)}
+.s-info{border-left-color:var(--info)} .sev.s-info{background:rgba(111,141,184,.14);color:var(--info)}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;white-space:nowrap}
+td{overflow-wrap:anywhere}
+td.mono{font-size:12.5px}
+.ext{display:flex;flex-direction:column;gap:8px}
+.ext a{display:flex;justify-content:space-between;gap:8px;align-items:center;text-decoration:none;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ext a[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.ext a span:last-child{color:var(--accent);font-family:var(--font-mono);font-size:12px}
+label.check{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+label.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+
+/* lists */
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);cursor:pointer;text-align:left;width:100%}
+.item:hover{border-color:var(--accent)}
+.score-pill{font-family:var(--font-mono);font-weight:600;font-size:13px;min-width:42px;text-align:center;padding:4px 0;border-radius:7px}
+.item .u{font-family:var(--font-mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.item .d{font-size:11.5px;color:var(--muted)}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:13.5px;border:1px dashed var(--line);border-radius:10px}
+.timeline{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:6px}
+.timeline div{position:relative;padding:0 0 12px 16px;font-size:13.5px}
+.timeline div::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--accent)}
+.timeline .mono{color:var(--muted);font-size:12px;display:block}
+.sms{background:var(--panel-2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:12px;font-size:14px;max-width:520px}
+.demo-banner{background:repeating-linear-gradient(135deg, rgba(46,155,255,.12) 0 10px, transparent 10px 20px);border:1px solid rgba(46,155,255,.5);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600}
+ul.plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+pre.tree{font-family:var(--font-mono);font-size:12px;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);background:var(--panel-2);border:1px solid var(--accent);border-radius:10px;padding:9px 14px;font-size:13px;z-index:20}
+
+/* bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:rgba(7,11,19,.96);border-top:1px solid var(--line);
+  padding:6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--muted);font-size:11px;padding:5px 0;border-radius:8px}
+nav.tabs a[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+nav.tabs svg{width:22px;height:22px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2e9bff" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div style="min-width:0"><h1>JARVIS</h1><small>CYBER DEFENSE</small></div>
+    </div>
+    <div class="seg" role="group" aria-label="Explanation language">
+      <button type="button" data-lang="en" id="lang-en">EN</button>
+      <button type="button" data-lang="both" id="lang-both">EN+த</button>
+      <button type="button" data-lang="ta" id="lang-ta">தமிழ்</button>
+    </div>
+  </header>
+  <main id="view" class="stack"></main>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+  <a href="#analyze" data-tab="analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M8 11h6M11 8v6"/></svg>Analyze</a>
+  <a href="#cases" data-tab="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3"/><path d="M4 12h16"/></svg>Cases</a>
+  <a href="#system" data-tab="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>System</a>
+</nav>
+
+<script>
+"use strict";
+/* =====================================================================
+   JARVIS CYBER DEFENSE — Phase 1
+   Local URL heuristic engine + SOC dashboard. No network requests are
+   made by this page. External checks happen only when the user taps a
+   link after giving consent.
+   ===================================================================== */
+
+const ENGINE_VERSION = "1.0.0";
+
+/* ---------- safe DOM helper (never uses innerHTML for data) ---------- */
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const kid of kids.flat()){
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+function put(el, ...kids){ el.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+
+/* ---------- local storage, wrapped so the app works without it ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+const state = {
+  lang: store.get("jcd.lang", "both"),
+  history: store.get("jcd.history", []),
+  lastInput: ""
+};
+function saveHistory(){ state.history = state.history.slice(0, 200); store.set("jcd.history", state.history); }
+
+/* ---------- bilingual text ---------- */
+function bi(en, ta, tag = "p"){
+  const out = [];
+  if (state.lang !== "ta" && en) out.push(h(tag, {lang:"en"}, en));
+  if (state.lang !== "en" && ta) out.push(h(tag, {lang:"ta", class:"ta" + (state.lang === "both" ? " muted" : "")}, ta));
+  return out;
+}
+function fill(t, vars){ return t.replace(/\{(\w+)\}/g, (_, k) => vars[k] != null ? vars[k] : ""); }
+
+/* =====================================================================
+   REFERENCE DATA (all local; see System tab for limits)
+   ===================================================================== */
+// Two-label public suffixes we recognise. Not the full Public Suffix List.
+const MULTI_SUFFIX = new Set(["co.in","net.in","org.in","gov.in","ac.in","edu.in","res.in","nic.in","firm.in","gen.in","ind.in","mil.in",
+  "co.uk","org.uk","ac.uk","gov.uk","me.uk","com.au","net.au","org.au","gov.au","co.jp","ne.jp","com.br","com.cn","co.nz","co.za",
+  "com.sg","com.my","com.lk","com.np","com.bd","com.pk","co.id","com.ph","com.mx","com.tr","co.kr"]);
+
+// Brands commonly impersonated in Indian SMS/WhatsApp fraud + global phishing.
+// key = token searched for; domains = official registrable domains; labels = names used for lookalike checks; loose = substring match allowed.
+const BRANDS = [
+  {name:"SBI", key:"sbi", domains:["sbi.co.in","onlinesbi.sbi","sbi","sbicard.com","onlinesbi.com"], labels:["onlinesbi"]},
+  {name:"YONO SBI", key:"yono", domains:["sbi.co.in","onlinesbi.sbi","sbi","yonobusiness.sbi"], labels:[]},
+  {name:"HDFC Bank", key:"hdfc", domains:["hdfcbank.com","hdfc.com","hdfclife.com","hdfcbank.net"], labels:["hdfcbank"]},
+  {name:"ICICI Bank", key:"icici", domains:["icicibank.com","icici.com","icicidirect.com","icicilombard.com"], labels:["icicibank"]},
+  {name:"Axis Bank", key:"axisbank", loose:true, domains:["axisbank.com","axisbank.co.in"], labels:["axisbank"]},
+  {name:"Kotak", key:"kotak", domains:["kotak.com","kotaksecurities.com"], labels:[]},
+  {name:"Paytm", key:"paytm", loose:true, domains:["paytm.com","paytm.in","paytmbank.com","paytmmoney.com"], labels:["paytm"]},
+  {name:"PhonePe", key:"phonepe", loose:true, domains:["phonepe.com"], labels:["phonepe"]},
+  {name:"Google Pay", key:"gpay", domains:["google.com","pay.google.com","google.co.in"], labels:[]},
+  {name:"Google", key:"google", loose:true, domains:["google.com","google.co.in","googleapis.com","googleusercontent.com","gstatic.com","youtube.com","goo.gl"], labels:["google"]},
+  {name:"Amazon", key:"amazon", loose:true, domains:["amazon.in","amazon.com","amazon.co.uk","amazonaws.com","amazonpay.in","amzn.to","media-amazon.com"], labels:["amazon"]},
+  {name:"Flipkart", key:"flipkart", loose:true, domains:["flipkart.com","fkrt.it"], labels:["flipkart"]},
+  {name:"Apple", key:"apple", domains:["apple.com","icloud.com","apple.co","me.com"], labels:["apple"]},
+  {name:"iCloud", key:"icloud", loose:true, domains:["icloud.com","apple.com"], labels:["icloud"]},
+  {name:"Microsoft", key:"microsoft", loose:true, domains:["microsoft.com","live.com","office.com","microsoftonline.com","outlook.com","msn.com"], labels:["microsoft"]},
+  {name:"Outlook", key:"outlook", loose:true, domains:["outlook.com","live.com","office.com","microsoft.com"], labels:["outlook"]},
+  {name:"Netflix", key:"netflix", loose:true, domains:["netflix.com"], labels:["netflix"]},
+  {name:"WhatsApp", key:"whatsapp", loose:true, domains:["whatsapp.com","whatsapp.net","wa.me"], labels:["whatsapp"]},
+  {name:"Facebook", key:"facebook", loose:true, domains:["facebook.com","fb.com","fb.me","meta.com"], labels:["facebook"]},
+  {name:"Instagram", key:"instagram", loose:true, domains:["instagram.com"], labels:["instagram"]},
+  {name:"PayPal", key:"paypal", loose:true, domains:["paypal.com","paypal.me"], labels:["paypal"]},
+  {name:"Airtel", key:"airtel", loose:true, domains:["airtel.in","airtel.com"], labels:["airtel"]},
+  {name:"Jio", key:"jio", domains:["jio.com","ril.com"], labels:[]},
+  {name:"IRCTC", key:"irctc", loose:true, domains:["irctc.co.in","irctc.com"], labels:["irctc"]},
+  {name:"Aadhaar / UIDAI", key:"aadhaar", loose:true, domains:["uidai.gov.in"], labels:[]},
+  {name:"UIDAI", key:"uidai", loose:true, domains:["uidai.gov.in"], labels:["uidai"]},
+  {name:"Income Tax Dept", key:"incometax", loose:true, domains:["incometax.gov.in","incometaxindia.gov.in"], labels:["incometax"]},
+  {name:"EPFO", key:"epfo", domains:["epfindia.gov.in","epfo.gov.in"], labels:[]},
+  {name:"India Post", key:"indiapost", loose:true, domains:["indiapost.gov.in"], labels:["indiapost"]},
+  {name:"NPCI / UPI", key:"npci", domains:["npci.org.in"], labels:[]},
+  {name:"Telegram", key:"telegram", loose:true, domains:["telegram.org","t.me"], labels:["telegram"]}
+];
+
+const SHORTENERS = new Set(["bit.ly","bitly.com","tinyurl.com","t.co","goo.gl","ow.ly","is.gd","buff.ly","cutt.ly","rebrand.ly","shorturl.at",
+  "rb.gy","tiny.cc","s.id","t.ly","v.gd","bl.ink","lnkd.in","shorte.st","adf.ly","surl.li","short.gy","tinu.be","shrtco.de","qr.ae","u.to","clck.ru"]);
+
+// TLDs that appear disproportionately in public abuse reporting. Weak signal on its own.
+const ABUSED_TLDS = new Set(["zip","mov","top","xyz","tk","ml","ga","cf","gq","icu","cyou","buzz","sbs","rest","bar","click","loan","work",
+  "country","kim","monster","cfd","lol","quest","beauty","hair","mom","autos","boats","yachts","bond"]);
+
+// Legitimate free hosting / tunnelling services often used to host phishing kits.
+const FREE_HOSTS = ["ngrok.io","ngrok-free.app","ngrok.app","trycloudflare.com","web.app","firebaseapp.com","glitch.me","000webhostapp.com",
+  "weebly.com","wixsite.com","blogspot.com","github.io","pages.dev","workers.dev","netlify.app","vercel.app","repl.co","replit.app",
+  "duckdns.org","herokuapp.com","onrender.com","square.site","sites.google.com","forms.gle","linktr.ee","webflow.io","framer.website"];
+
+const KEYWORDS = ["login","signin","sign-in","logon","verify","verification","validate","secure","security","account","update","confirm",
+  "unlock","suspend","suspended","blocked","billing","payment","refund","reward","prize","winner","cashback","wallet","password",
+  "recover","support","helpdesk","bonus","claim","gift","free","kyc","otp","pan","pin","upi"];
+const SHORT_KEYWORDS = new Set(["kyc","otp","pan","pin","upi","free","gift"]); // exact-token only
+
+const REDIRECT_KEYS = new Set(["url","u","redirect","redirect_uri","redirect_url","redir","next","return","returnurl","return_url","returnto",
+  "dest","destination","continue","goto","target","to","r","link","out","forward","callback"]);
+const SENSITIVE_KEYS = new Set(["token","access_token","session","sessionid","sid","password","pass","pwd","otp","pin","auth","apikey","api_key","key","secret","cvv","card"]);
+
+const EXEC_EXT = {apk:30, mobileconfig:30, ipa:25, exe:25, scr:30, bat:25, cmd:25, msi:25, jar:20, vbs:25, ps1:25, dmg:20, pkg:20, hta:30, lnk:25, iso:15};
+
+/* =====================================================================
+   URL ENGINE
+   ===================================================================== */
+function refang(s){
+  return s.replace(/^hxxp(s?):\/\//i, "http$1://").replace(/^fxp:\/\//i, "ftp://")
+          .replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]/gi, ".").replace(/\[:\]/g, ":").replace(/\[\/\]/g, "/");
+}
+function splitDomain(host){
+  const labels = host.replace(/\.$/, "").split(".").filter(Boolean);
+  if (labels.length < 2) return {registrable:host, sld:host, tld:"", sub:[]};
+  let n = 2;
+  if (labels.length >= 3 && MULTI_SUFFIX.has(labels.slice(-2).join("."))) n = 3;
+  return {registrable:labels.slice(-n).join("."), sld:labels[labels.length - n], tld:labels.slice(-(n-1)).join("."), sub:labels.slice(0, -n)};
+}
+function isOfficial(host, brand){
+  return brand.domains.some(d => host === d || host.endsWith("." + d));
+}
+function levenshtein(a, b){
+  if (a === b) return 0;
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({length:n+1}, (_, i) => i);
+  for (let i = 1; i <= m; i++){
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function deconfuse(s){
+  return s.replace(/rn/g,"m").replace(/vv/g,"w").replace(/0/g,"o").replace(/1/g,"l").replace(/3/g,"e").replace(/4/g,"a")
+          .replace(/5/g,"s").replace(/7/g,"t").replace(/8/g,"b").replace(/-/g,"");
+}
+function rawHostOf(s){
+  let rest = s.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+  rest = rest.split(/[\/?#]/)[0];
+  const at = rest.lastIndexOf("@"); if (at >= 0) rest = rest.slice(at + 1);
+  if (!rest.startsWith("[")) rest = rest.replace(/:\d*$/, "");
+  return rest;
+}
+
+const SEV_ORDER = {critical:4, high:3, medium:2, low:1, info:0};
+
+function analyzeUrl(rawInput){
+  const findings = [];
+  const add = (id, sev, pts, en, ta, evidence, vars = {}) =>
+    findings.push({id, sev, pts, title:fill(en[0], vars), titleTa:fill(ta[0], vars), detail:fill(en[1], vars), detailTa:fill(ta[1], vars), evidence, source:"Local heuristic · rule " + id});
+
+  const input = String(rawInput || "").trim();
+  if (!input) return {ok:false, error:"Paste a link first.", errorTa:"முதலில் ஒரு இணைப்பை ஒட்டவும்."};
+  if (input.length > 4000) return {ok:false, error:"That text is over 4,000 characters. Paste only the link.", errorTa:"உரை 4,000 எழுத்துகளுக்கு மேல் உள்ளது. இணைப்பை மட்டும் ஒட்டவும்."};
+  if (/\s/.test(input.replace(/^\s+|\s+$/g, ""))) {
+    // A pasted message rather than a URL: pull the first link out of it.
+    const m = input.match(/(hxxps?:\/\/|https?:\/\/|www\.)[^\s<>"']+/i);
+    if (!m) return {ok:false, error:"No link found in that text. Message analysis arrives in Phase 3; for now paste just the URL.", errorTa:"அந்த உரையில் இணைப்பு எதுவும் இல்லை. செய்தி பகுப்பாய்வு Phase 3-இல் வரும்; இப்போது இணைப்பை மட்டும் ஒட்டவும்."};
+    const r = analyzeUrl(m[0].replace(/[).,!]+$/, ""));
+    if (r.ok) r.extractedFrom = input;
+    return r;
+  }
+
+  let s = refang(input);
+  if (s !== input) add("R01","info",0,["Defanged link restored","The link was written in a 'defanged' form (hxxp, [.]) used in threat reports. It was converted back only so it can be analysed. Nothing was opened."],
+    ["பாதுகாப்பு வடிவ இணைப்பு சரிசெய்யப்பட்டது","அச்சுறுத்தல் அறிக்கைகளில் பயன்படும் (hxxp, [.]) வடிவில் இருந்த இணைப்பு, பகுப்பாய்வுக்காக மட்டும் மாற்றப்பட்டது. எதுவும் திறக்கப்படவில்லை."], input);
+
+  let assumed = false;
+  const sm = s.match(/^([a-z][a-z0-9+.-]*):/i);
+  const scheme = sm ? sm[1].toLowerCase() : "";
+  if (["javascript","data","vbscript","file","blob"].includes(scheme)){
+    add("S01","critical",70,["Script or data link ({sc}:)","This link runs code or embeds content directly instead of opening a website. Genuine banks, shops and apps do not send links like this."],
+      ["ஸ்கிரிப்ட் / தரவு இணைப்பு ({sc}:)","இது இணையதளத்தைத் திறக்காமல் நேரடியாக குறியீட்டை இயக்கும் இணைப்பு. உண்மையான வங்கிகளும் நிறுவனங்களும் இப்படிப்பட்ட இணைப்புகளை அனுப்புவதில்லை."], s.slice(0, 120), {sc:scheme});
+    return finalize({input, normalized:s, url:null, findings, parts:null});
+  }
+  if (scheme === "http" || scheme === "https"){ /* fine */ }
+  else if (sm && s.slice(sm[0].length).startsWith("//")){
+    add("S02","medium",15,["Uncommon protocol ({sc}://)","Web links normally start with https://. Other protocols open different apps and are unusual in messages."],
+      ["வழக்கத்துக்கு மாறான நெறிமுறை ({sc}://)","இணைய இணைப்புகள் பொதுவாக https:// என்று தொடங்கும். மற்ற நெறிமுறைகள் செய்திகளில் அரிது."], scheme + "://", {sc:scheme});
+  } else {
+    s = "http://" + s; assumed = true;
+    add("S03","info",0,["No http/https given","Analysed as http:// because that is how most phones would open a bare address."],
+      ["http/https குறிப்பிடப்படவில்லை","பெரும்பாலான கைப்பேசிகள் இப்படித்தான் திறக்கும் என்பதால், http:// என எடுத்துக்கொண்டு பகுப்பாய்வு செய்யப்பட்டது."], input);
+  }
+
+  let url;
+  try { url = new URL(s); } catch(e){
+    return {ok:false, error:"This is not a valid web address. Check for missing dots or stray spaces.", errorTa:"இது சரியான இணைய முகவரி அல்ல. புள்ளிகள் அல்லது இடைவெளிகளைச் சரிபார்க்கவும்."};
+  }
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (!host) return {ok:false, error:"The address has no domain name.", errorTa:"முகவரியில் டொமைன் பெயர் இல்லை."};
+  const rawHost = rawHostOf(s).toLowerCase();
+  const isV4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  const isV6 = host.startsWith("[");
+  const parts = isV4 || isV6 ? {registrable:host, sld:host, tld:"", sub:[]} : splitDomain(host);
+  const lowerAll = (host + url.pathname + url.search).toLowerCase();
+
+  // Transport
+  if (url.protocol === "http:"){
+    add("T01","medium",15,["Not encrypted (HTTP)","Anything typed on this page can be read or changed by others on the same network. Banks and payment apps always use HTTPS."],
+      ["குறியாக்கம் இல்லை (HTTP)","இந்தப் பக்கத்தில் நீங்கள் தட்டச்சு செய்வதை அதே நெட்வொர்க்கில் உள்ள மற்றவர்கள் பார்க்கவோ மாற்றவோ முடியும். வங்கிகள் எப்போதும் HTTPS பயன்படுத்துகின்றன."], assumed ? "(no scheme; assumed http)" : "http://");
+  } else if (url.protocol === "https:"){
+    add("T02","info",0,["HTTPS present (not proof of safety)","HTTPS only means the connection is encrypted. Phishing sites get free HTTPS certificates too, so the padlock does not prove the site is genuine."],
+      ["HTTPS உள்ளது (பாதுகாப்புக்கான சான்று அல்ல)","HTTPS என்றால் இணைப்பு குறியாக்கம் செய்யப்பட்டது என்று மட்டுமே பொருள். மோசடி தளங்களும் இலவசமாக HTTPS பெறுகின்றன; பூட்டுக் குறி தளம் உண்மையானது என்பதற்கான சான்று அல்ல."], "https://");
+  }
+
+  // Host form
+  if (isV4 || isV6){
+    add("H01","high",25,["Raw IP address instead of a domain","Real organisations use named domains. Links straight to an IP address are a common way to dodge domain blocklists."],
+      ["டொமைனுக்குப் பதிலாக நேரடி IP முகவரி","உண்மையான நிறுவனங்கள் பெயருள்ள டொமைன்களைப் பயன்படுத்துகின்றன. தடைப்பட்டியல்களைத் தவிர்க்க மோசடியாளர்கள் IP முகவரியைப் பயன்படுத்துவது வழக்கம்."], host);
+    if (isV4 && rawHost !== host)
+      add("H02","high",15,["Disguised IP address","The address was written in an unusual form ({raw}) that browsers silently convert to {ip}. This is an evasion trick."],
+        ["மறைக்கப்பட்ட IP முகவரி","IP முகவரி அசாதாரண வடிவத்தில் ({raw}) எழுதப்பட்டுள்ளது; உலாவி அதை {ip} ஆக மாற்றும். இது கண்டறிதலைத் தவிர்க்கும் தந்திரம்."], rawHost + " → " + host, {raw:rawHost, ip:host});
+    if (isV4 && /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host))
+      add("H03","low",5,["Private or local network address","This address only works inside a local network. It is unexpected in a message from a company."],
+        ["தனியார் / உள்ளூர் நெட்வொர்க் முகவரி","இந்த முகவரி உள்ளூர் நெட்வொர்க்கில் மட்டுமே இயங்கும். நிறுவனச் செய்தியில் இது எதிர்பாராதது."], host);
+  }
+  if (url.username || url.password){
+    add("H04","critical",35,["Text hidden before an @ sign","Browsers ignore everything before '@' in a web address. Attackers put a trusted name there so the real destination is hidden after it."],
+      ["'@' குறிக்கு முன் மறைக்கப்பட்ட உரை","இணைய முகவரியில் '@' குறிக்கு முன் உள்ளதை உலாவி புறக்கணிக்கும். நம்பகமான பெயரை முன்னால் வைத்து உண்மையான தளத்தை மறைக்கும் தந்திரம் இது."],
+      decodeURIComponent(url.username) + "@" + host);
+  }
+  if (/(^|\.)xn--/.test(host)){
+    add("H05","high",25,["Internationalised (punycode) domain","The domain uses xn-- encoding, which can display letters from other alphabets that look identical to English ones (a homograph attack)."],
+      ["சர்வதேச (punycode) டொமைன்","இந்த டொமைன் xn-- குறியீட்டைப் பயன்படுத்துகிறது. ஆங்கில எழுத்துகள் போலவே தோன்றும் வேறு மொழி எழுத்துகளைக் காட்டி ஏமாற்ற இது பயன்படும் (homograph தாக்குதல்)."], host);
+  }
+  if (/[^\x00-\x7f]/.test(rawHost)){
+    add("H06","high",15,["Non-English characters in the domain","Some characters in the domain are not plain English letters. They may look like English letters but lead somewhere else."],
+      ["டொமைனில் ஆங்கிலம் அல்லாத எழுத்துகள்","டொமைனில் உள்ள சில எழுத்துகள் சாதாரண ஆங்கில எழுத்துகள் அல்ல. அவை ஆங்கிலம் போல் தோன்றினாலும் வேறு இடத்துக்குச் செல்லலாம்."], rawHost);
+  }
+  if (!isV4 && !isV6){
+    const sub = parts.sub.filter(l => l !== "www");
+    if (sub.length >= 3)
+      add("H07", sub.length >= 5 ? "medium" : "low", sub.length >= 5 ? 20 : 10, ["Many subdomain levels ({n})","Long chains of subdomains push the real domain ({reg}) off the edge of a phone screen, so you see only the trusted-looking start."],
+        ["பல துணை டொமைன்கள் ({n})","நீண்ட துணை டொமைன் சங்கிலி உண்மையான டொமைனை ({reg}) கைப்பேசித் திரையிலிருந்து தள்ளிவிடும்; நம்பகமாகத் தோன்றும் தொடக்கம் மட்டுமே தெரியும்."], host, {n:sub.length, reg:parts.registrable});
+    const hy = (parts.sld.match(/-/g) || []).length;
+    if (hy >= 2 && !parts.sld.startsWith("xn--"))
+      add("H08","low",8,["Several hyphens in the domain name","Names like 'bank-kyc-update' are typical of throwaway phishing domains."],
+        ["டொமைன் பெயரில் பல இணைப்புக்கோடுகள்","'bank-kyc-update' போன்ற பெயர்கள் தற்காலிக மோசடி டொமைன்களில் அதிகம் காணப்படும்."], parts.sld);
+    if (SHORTENERS.has(parts.registrable) || SHORTENERS.has(host))
+      add("H09","medium",20,["Link shortener hides the destination","You cannot see where {reg} will send you until you open it. Short links are common in scam SMS."],
+        ["சுருக்கப்பட்ட இணைப்பு இலக்கை மறைக்கிறது","{reg} உங்களை எங்கு அனுப்பும் என்பது திறக்கும் வரை தெரியாது. மோசடி SMS-களில் சுருக்க இணைப்புகள் அதிகம்."], host, {reg:parts.registrable});
+    if (ABUSED_TLDS.has(parts.tld))
+      add("H10","low",10,["Domain ending often seen in abuse reports (.{tld})","This ending is cheap and appears often in public abuse reporting. On its own it is not evidence of fraud."],
+        ["மோசடி அறிக்கைகளில் அடிக்கடி வரும் டொமைன் முடிவு (.{tld})","இந்த முடிவு மலிவானது; பொது மோசடி அறிக்கைகளில் அடிக்கடி காணப்படுகிறது. இது தனியாக மோசடிக்கான சான்று அல்ல."], "." + parts.tld, {tld:parts.tld});
+    const fh = FREE_HOSTS.find(d => host === d || host.endsWith("." + d));
+    if (fh)
+      add("H11","low",10,["Hosted on a free or tunnelling service ({fh})","These services are legitimate, but anyone can create a page there in minutes, so phishing kits are often hosted on them."],
+        ["இலவச ஹோஸ்டிங் / tunnelling சேவை ({fh})","இவை சட்டபூர்வமானவை; ஆனால் யார் வேண்டுமானாலும் சில நிமிடங்களில் பக்கம் உருவாக்கலாம், அதனால் மோசடி பக்கங்கள் இங்கு அடிக்கடி வைக்கப்படுகின்றன."], host, {fh});
+  }
+
+  // Brand impersonation and lookalikes
+  const hostTokens = host.split(/[.\-]/);
+  const pathTokens = (url.pathname + " " + url.search).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const flaggedBrands = new Set();
+  if (!isV4 && !isV6){
+    for (const b of BRANDS){
+      if (isOfficial(host, b)) continue;
+      const hit = hostTokens.some(t => t === b.key || (b.loose && t.includes(b.key)));
+      if (hit && !flaggedBrands.has(b.name)){
+        flaggedBrands.add(b.name);
+        add("B01","high",30,["Brand name '{brand}' used outside its official domain","'{key}' appears in the address, but the real domain is {reg}. Official {brand} domains include: {off}."],
+          ["'{brand}' பெயர் அதிகாரப்பூர்வ டொமைனுக்கு வெளியே","முகவரியில் '{key}' உள்ளது, ஆனால் உண்மையான டொமைன் {reg}. {brand}-இன் அதிகாரப்பூர்வ டொமைன்கள்: {off}."],
+          host, {brand:b.name, key:b.key, reg:parts.registrable, off:b.domains.slice(0,3).join(", ")});
+      }
+    }
+    const cands = [...new Set([parts.sld, ...parts.sld.split("-")])].filter(c => c.length >= 4);
+    for (const b of BRANDS){
+      if (isOfficial(host, b)) continue;
+      for (const label of b.labels){
+        if (label.length < 5) continue;
+        let best = null;
+        for (const c of cands){
+          if (c === label) continue;
+          const dd = levenshtein(deconfuse(c), label);
+          if (!best || dd < best.d) best = {c, d:dd};
+        }
+        if (!best) continue;
+        const norm = deconfuse(best.c);
+        const d = best.d;
+        const swapped = norm === label;
+        if (swapped || d === 1 || (d === 2 && label.length >= 8)){
+          if (flaggedBrands.has("~" + b.name)) continue;
+          flaggedBrands.add("~" + b.name);
+          add("B02","critical",35,["Lookalike of {brand} ('{sld}')","'{sld}' is one or two characters away from '{label}'. Fraudsters register names like this by swapping letters (1 for l, 0 for o, rn for m)."],
+            ["{brand} போன்ற போலி டொமைன் ('{sld}')","'{sld}' என்பது '{label}'-இலிருந்து ஓரிரு எழுத்துகள் மட்டுமே வேறுபடுகிறது. எழுத்துகளை மாற்றி (l-க்கு 1, o-க்கு 0) மோசடியாளர்கள் இப்படிப்பட்ட பெயர்களைப் பதிவு செய்கிறார்கள்."],
+            best.c + " ≈ " + label + (swapped ? " (character swap)" : " (edit distance " + d + ")"), {brand:b.name, sld:best.c, label});
+        }
+      }
+    }
+  }
+  {
+    for (const b of BRANDS){
+      if (flaggedBrands.has(b.name) || isOfficial(host, b)) continue;
+      if (pathTokens.includes(b.key)){
+        flaggedBrands.add(b.name);
+        add("B03","medium",15,["'{brand}' named in the path of an unrelated site","The page path mentions {brand}, but the site is {reg}. Fake login pages often put the brand name in the path."],
+          ["தொடர்பில்லாத தளத்தின் பாதையில் '{brand}'","பக்கப் பாதையில் {brand} குறிப்பிடப்பட்டுள்ளது, ஆனால் தளம் {reg}. போலி உள்நுழைவு பக்கங்கள் பெரும்பாலும் இப்படிச் செய்கின்றன."], url.pathname, {brand:b.name, reg:parts.registrable});
+      }
+    }
+  }
+
+  // Content of the link
+  const allTokens = lowerAll.split(/[^a-z0-9]+/).filter(Boolean);
+  const kw = KEYWORDS.filter(k => SHORT_KEYWORDS.has(k) ? allTokens.includes(k) : lowerAll.includes(k));
+  if (kw.length){
+    const pts = Math.min(20, kw.length * 5);
+    add("C01", pts >= 15 ? "medium" : "low", pts, ["Pressure or credential words in the link ({n})","Words like these are used to make fake pages look official and to push you into entering passwords, OTPs or KYC details."],
+      ["இணைப்பில் அழுத்தம் / உள்நுழைவுச் சொற்கள் ({n})","போலிப் பக்கங்களை அதிகாரப்பூர்வமாகக் காட்டவும், கடவுச்சொல், OTP அல்லது KYC விவரங்களை உள்ளிட வைக்கவும் இப்படிப்பட்ட சொற்கள் பயன்படுகின்றன."], kw.join(", "), {n:kw.length});
+  }
+  let redirectHit = null, sensitiveHit = [];
+  for (const [k, v] of url.searchParams){
+    const key = k.toLowerCase();
+    if (!redirectHit && REDIRECT_KEYS.has(key) && /^(https?:)?\/\/|^https?%3a/i.test(v)) redirectHit = k + "=" + v.slice(0, 80);
+    if (SENSITIVE_KEYS.has(key)) sensitiveHit.push(k);
+  }
+  if (redirectHit)
+    add("C02","medium",20,["Embedded redirect to another address","The link carries a second address inside it. Attackers use this to bounce you through a trusted site to a fake one."],
+      ["இணைப்புக்குள் மறைந்த திருப்புதல் (redirect)","இணைப்புக்குள் இன்னொரு முகவரி உள்ளது. நம்பகமான தளம் வழியாக போலி தளத்துக்கு அனுப்ப இது பயன்படுகிறது."], redirectHit);
+  if (sensitiveHit.length)
+    add("C03","low",10,["Sensitive-looking value in the link","The link contains a parameter named like a token, OTP or password. Never forward links like this, and be wary of pages that ask for them in the address."],
+      ["இணைப்பில் முக்கியத் தகவல் போன்ற மதிப்பு","இணைப்பில் token, OTP, password போன்ற பெயருள்ள அளவுரு உள்ளது. இப்படிப்பட்ட இணைப்புகளை யாருக்கும் அனுப்ப வேண்டாம்."], sensitiveHit.join(", "));
+  if (url.port && url.port !== "80" && url.port !== "443")
+    add("C04","medium",10,["Unusual port number (:{port})","Ordinary websites do not put a port number in the address. It often means a quickly set-up or compromised server."],
+      ["வழக்கத்துக்கு மாறான port எண் (:{port})","சாதாரண இணையதளங்கள் முகவரியில் port எண்ணைச் சேர்ப்பதில்லை. அவசரமாக அமைக்கப்பட்ட அல்லது கைப்பற்றப்பட்ட சர்வரைக் குறிக்கலாம்."], ":" + url.port, {port:url.port});
+  const enc = (s.match(/%[0-9a-f]{2}/gi) || []).length;
+  if (/%25[0-9a-f]{2}/i.test(s))
+    add("C05","medium",12,["Double-encoded characters","Characters are encoded twice (%25xx). This is used to slip past filters that only decode once."],
+      ["இரட்டைக் குறியீட்டு எழுத்துகள்","எழுத்துகள் இருமுறை குறியிடப்பட்டுள்ளன (%25xx). ஒருமுறை மட்டும் சரிபார்க்கும் வடிகட்டிகளைத் தாண்ட இது பயன்படுகிறது."], (s.match(/%25[0-9a-f]{2}/i) || [""])[0]);
+  else if (enc > 8)
+    add("C06","low",8,["Heavy URL encoding ({n} encoded characters)","Large amounts of %xx encoding can hide what the link really contains."],
+      ["அதிகக் குறியீட்டு எழுத்துகள் ({n})","அதிக அளவு %xx குறியீடு இணைப்பின் உண்மையான உள்ளடக்கத்தை மறைக்கலாம்."], enc + " × %xx", {n:enc});
+  const extM = url.pathname.toLowerCase().match(/\.([a-z0-9]{2,12})$/);
+  if (extM && EXEC_EXT[extM[1]]){
+    const ext = extM[1];
+    const enD = ext === "apk" ? "APK files install Android apps outside the Play Store. Fake 'bank update', 'Aadhaar' and 'RTO challan' APKs are a common fraud method in India. An iPhone cannot install them, but the link itself is a strong scam signal."
+      : ext === "mobileconfig" ? "This installs an iOS configuration profile, which can route your internet traffic or add trusted certificates. Only install profiles from your employer or school, through official channels."
+      : "The link downloads an installer or script directly. Do not open files like this from messages.";
+    const taD = ext === "apk" ? "APK கோப்பு Play Store-க்கு வெளியே Android செயலியை நிறுவும். போலி 'வங்கி அப்டேட்', 'ஆதார்', 'RTO அபராதம்' APK-கள் இந்தியாவில் பொதுவான மோசடி முறை. iPhone-இல் இவை நிறுவாது; ஆனால் இந்த இணைப்பே வலுவான மோசடி அறிகுறி."
+      : ext === "mobileconfig" ? "இது iPhone-இல் configuration profile-ஐ நிறுவும். அது உங்கள் இணையப் போக்குவரத்தைத் திருப்பவோ நம்பகச் சான்றிதழ்களைச் சேர்க்கவோ முடியும். அலுவலகம் அல்லது கல்லூரி வழங்கும் profile-களை மட்டும் நிறுவவும்."
+      : "இணைப்பு நேரடியாக ஒரு நிறுவல் கோப்பு அல்லது ஸ்கிரிப்டைப் பதிவிறக்குகிறது. செய்திகளில் வரும் இப்படிப்பட்ட கோப்புகளைத் திறக்க வேண்டாம்.";
+    add("F01", EXEC_EXT[ext] >= 25 ? "critical" : "high", EXEC_EXT[ext], ["Direct download of an app or installer (.{ext})", enD], ["செயலி / நிறுவல் கோப்பு நேரடிப் பதிவிறக்கம் (.{ext})", taD], url.pathname.split("/").pop(), {ext});
+  }
+  if (s.length > 100)
+    add("C07","low", s.length > 200 ? 10 : 5, ["Very long address ({n} characters)","Long links make it hard to see the real destination, especially on a phone."],
+      ["மிக நீளமான முகவரி ({n} எழுத்துகள்)","நீளமான இணைப்புகளில், குறிப்பாகக் கைப்பேசியில், உண்மையான இலக்கைப் பார்ப்பது கடினம்."], s.length + " chars", {n:s.length});
+
+  return finalize({input, normalized:url.href, url, findings, parts, host});
+}
+
+function finalize(r){
+  const findings = r.findings.sort((a, b) => SEV_ORDER[b.sev] - SEV_ORDER[a.sev] || b.pts - a.pts);
+  const score = Math.min(100, findings.reduce((t, f) => t + f.pts, 0));
+  const strong = findings.filter(f => f.sev === "high" || f.sev === "critical").length;
+  const cat = score >= 70 ? "critical" : score >= 40 ? "high" : score >= 15 ? "caution" : "low";
+  const conf = cat === "low" ? "low" : (score >= 70 && strong >= 2) ? "high" : "medium";
+  return {ok:true, engine:ENGINE_VERSION, at:new Date().toISOString(), input:r.input, normalized:r.normalized, host:r.host || "", parts:r.parts, url:r.url, findings, score, cat, conf};
+}
+
+const CATS = {
+  low:{color:"var(--low)", en:"Low observed risk", ta:"குறைந்த அபாயம் கண்டறியப்பட்டது",
+    act:"No strong warning signs in the link itself. That does not make it safe. Open it only if you expected it, and prefer typing your bank's address yourself.",
+    actTa:"இணைப்பில் வலுவான எச்சரிக்கை அறிகுறிகள் இல்லை. ஆனால் இது பாதுகாப்பானது என்று அர்த்தமல்ல. நீங்கள் எதிர்பார்த்த இணைப்பு என்றால் மட்டும் திறக்கவும்; வங்கி முகவரியை நீங்களே தட்டச்சு செய்வது நல்லது."},
+  caution:{color:"var(--med)", en:"Caution", ta:"எச்சரிக்கை",
+    act:"Some warning signs. Do not enter passwords, OTPs or card details. Check it on VirusTotal and confirm with the organisation through its official app or phone number.",
+    actTa:"சில எச்சரிக்கை அறிகுறிகள் உள்ளன. கடவுச்சொல், OTP, கார்டு விவரங்களை உள்ளிட வேண்டாம். VirusTotal-இல் சரிபார்த்து, நிறுவனத்தின் அதிகாரப்பூர்வ செயலி அல்லது எண் மூலம் உறுதி செய்யவும்."},
+  high:{color:"var(--high)", en:"High risk", ta:"அதிக அபாயம்",
+    act:"Strong phishing signals. Do not open the link. If you already entered details, change that password now and call your bank. Report financial fraud on 1930 or at cybercrime.gov.in.",
+    actTa:"வலுவான மோசடி அறிகுறிகள். இணைப்பைத் திறக்க வேண்டாம். ஏற்கனவே விவரங்களை உள்ளிட்டிருந்தால், உடனே கடவுச்சொல்லை மாற்றி வங்கியை அழைக்கவும். நிதி மோசடியை 1930 அல்லது cybercrime.gov.in-இல் புகார் செய்யவும்."},
+  critical:{color:"var(--crit)", en:"Critical", ta:"மிக அதிக அபாயம்",
+    act:"Multiple strong phishing signals. Do not open it. Take a screenshot as evidence, then delete the message. If money or OTPs were shared, call 1930 immediately and your bank's official helpline.",
+    actTa:"பல வலுவான மோசடி அறிகுறிகள். திறக்க வேண்டாம். ஆதாரமாக screenshot எடுத்துவிட்டு செய்தியை நீக்கவும். பணம் அல்லது OTP பகிர்ந்திருந்தால் உடனே 1930 மற்றும் வங்கியின் அதிகாரப்பூர்வ உதவி எண்ணை அழைக்கவும்."}
+};
+const CONF = {
+  high:{en:"High: several independent strong indicators agree.", ta:"அதிகம்: பல தனித்தனி வலுவான அறிகுறிகள் ஒத்துப்போகின்றன."},
+  medium:{en:"Medium: based on local pattern checks only.", ta:"நடுத்தரம்: உள்ளூர் முறைச் சோதனைகளின் அடிப்படையில் மட்டும்."},
+  low:{en:"Low: few signals found. Pattern checks cannot confirm a site is genuine.", ta:"குறைவு: சில அறிகுறிகளே கிடைத்தன. ஒரு தளம் உண்மையானது என்பதை முறைச் சோதனைகளால் உறுதிப்படுத்த முடியாது."}
+};
+
+function reportText(r){
+  const L = [];
+  L.push("JARVIS CYBER DEFENSE — URL INVESTIGATION REPORT");
+  L.push("Generated: " + new Date(r.at).toLocaleString() + "   Engine: local heuristics v" + r.engine);
+  L.push("Input: " + r.input);
+  if (r.normalized && r.normalized !== r.input) L.push("Normalised: " + r.normalized);
+  L.push("");
+  L.push("RISK SCORE: " + r.score + "/100  (" + CATS[r.cat].en + ")");
+  L.push("Confidence: " + CONF[r.conf].en);
+  L.push("Verification: NONE. Heuristic analysis only. No threat-intelligence database was queried.");
+  L.push("");
+  L.push("FINDINGS (" + r.findings.length + ")");
+  r.findings.forEach((f, i) => {
+    L.push((i+1) + ". [" + f.sev.toUpperCase() + " +" + f.pts + "] " + f.title);
+    L.push("   " + f.detail);
+    L.push("   Evidence: " + f.evidence + "   Source: " + f.source);
+  });
+  L.push("");
+  L.push("RECOMMENDED ACTION: " + CATS[r.cat].act);
+  L.push("");
+  L.push("A low score never means a site is safe. This report contains no live threat data.");
+  return L.join("\n");
+}
+
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+const view = document.getElementById("view");
+let toastTimer;
+function toast(msg){
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = h("div", {class:"toast", role:"status"}, msg); document.body.append(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2200);
+}
+async function copyText(text, fallbackHost){
+  try { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
+  catch(e){
+    const ta = h("textarea", {readonly:true, "aria-label":"Report text", style:"min-height:180px;margin-top:8px"}); ta.value = text;
+    fallbackHost.append(h("p", {class:"small muted", style:"margin-top:8px"}, "Copy was blocked here. Press and hold the text below, then choose Select All and Copy."), ta);
+    ta.focus(); ta.select();
+  }
+}
+function sevColor(score){ return score >= 70 ? "var(--crit)" : score >= 40 ? "var(--high)" : score >= 15 ? "var(--med)" : "var(--low)"; }
+function scorePill(score){ const c = sevColor(score); return h("span", {class:"score-pill", style:`color:${c};background:color-mix(in srgb, ${c} 15%, transparent)`}, String(score)); }
+function fmtTime(iso){ try { return new Date(iso).toLocaleString(undefined, {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}); } catch(e){ return iso; } }
+
+function gauge(score, color){
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 132 84"); svg.setAttribute("class", "gauge"); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Risk score " + score + " out of 100");
+  const arc = "M 12 74 A 54 54 0 0 1 120 74";
+  const len = Math.PI * 54;
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.append(e); return e; };
+  mk("path", {d:arc, fill:"none", stroke:"#1a2943", "stroke-width":"10", "stroke-linecap":"round"});
+  mk("path", {d:arc, fill:"none", stroke:color, "stroke-width":"10", "stroke-linecap":"round", "stroke-dasharray":`${len*score/100} ${len}`});
+  const t = mk("text", {x:"66", y:"66", "text-anchor":"middle", fill:"#dce7f6", "font-size":"28", "font-weight":"600"}); t.textContent = score;
+  const t2 = mk("text", {x:"66", y:"81", "text-anchor":"middle", fill:"#8197b6", "font-size":"9.5"}); t2.textContent = "RISK / 100";
+  return svg;
+}
+
+const MODULES = [
+  {en:"Advanced URL Analyzer", ta:"இணைப்பு பகுப்பாய்வி", st:"live", label:"LIVE · LOCAL", go:"analyze"},
+  {en:"Threat Intelligence", ta:"அச்சுறுத்தல் நுண்ணறிவு", st:"part", label:"LINKS ONLY · API P7", go:null},
+  {en:"Phishing & Scam Investigator", ta:"மோசடிச் செய்தி விசாரணை", st:"demo", label:"DEMO CASE · P3", go:"cases"},
+  {en:"Security Dashboard", ta:"பாதுகாப்பு டாஷ்போர்டு", st:"part", label:"BASIC · P4", go:null},
+  {en:"Network Intelligence", ta:"நெட்வொர்க் நுண்ணறிவு", st:"", label:"PLANNED · P5", go:null},
+  {en:"iPhone Security Defender", ta:"iPhone பாதுகாப்புச் சரிபார்ப்பு", st:"", label:"PLANNED · P4", go:null},
+  {en:"Incident Response", ta:"சம்பவ நடவடிக்கை மையம்", st:"", label:"PLANNED · P6", go:null},
+  {en:"JARVIS AI Brain", ta:"JARVIS AI மூளை", st:"", label:"PLANNED · P7", go:null},
+  {en:"Ethical Hacker Lab", ta:"நெறிமுறை ஹேக்கர் ஆய்வகம்", st:"", label:"PLANNED · P8", go:null}
+];
+
+function viewDashboard(){
+  const hist = state.history;
+  const highs = hist.filter(x => x.score >= 40).length;
+  const last = hist[0];
+  const quick = h("input", {type:"text", id:"quick-url", placeholder:"Paste a suspicious link…", autocomplete:"off", autocapitalize:"off", spellcheck:"false", inputmode:"url"});
+  const goQuick = () => goAnalyze(quick.value);
+  quick.addEventListener("keydown", e => { if (e.key === "Enter") goQuick(); });
+
+  put(view, 
+    h("section", {class:"panel"},
+      h("div", {class:"status"},
+        h("span", {class:"pulse", "aria-hidden":"true"}),
+        h("div", null,
+          h("h3", {style:"margin:0"}, "Local defence engine online"),
+          h("p", {class:"small muted", style:"margin:0"}, "Heuristic engine v" + ENGINE_VERSION + " · runs on this phone · no live threat feeds connected"))),
+      h("div", {class:"kpis"},
+        h("div", {class:"kpi"}, h("b", null, String(hist.length)), h("span", null, "Links analysed")),
+        h("div", {class:"kpi"}, h("b", {style: highs ? "color:var(--high)" : ""}, String(highs)), h("span", null, "High or critical")),
+        h("div", {class:"kpi"}, h("b", {style:"font-size:15px;padding-top:6px"}, last ? fmtTime(last.at) : "—"), h("span", null, "Last scan"))),
+      h("p", {class:"small muted", style:"margin:10px 0 0"}, "Counts come only from scans you ran on this device.")
+    ),
+    h("section", {class:"panel"},
+      h("h2", null, "Quick URL check"),
+      h("div", {class:"row", style:"flex-wrap:nowrap"}, quick, h("button", {class:"btn", type:"button", onclick:goQuick}, "Scan"))
+    ),
+    h("section", {class:"panel"},
+      h("h2", null, h("span", null, "Recent investigations"), hist.length ? h("a", {href:"#cases", class:"small", style:"text-transform:none;letter-spacing:0"}, "All cases") : null),
+      hist.length ? h("div", {class:"stack"}, hist.slice(0, 4).map(historyItem))
+                  : h("div", {class:"empty"}, "No scans yet. Try a demo link on the Analyze tab, or open the demo case under Cases.")
+    ),
+    h("section", {class:"panel"},
+      h("h2", null, "Modules"),
+      h("div", {class:"mods"}, MODULES.map(m => {
+        const el = h(m.go ? "button" : "div", {class:"mod" + (m.go ? " go" : ""), type:m.go ? "button" : null, onclick:m.go ? () => location.hash = "#" + m.go : null},
+          h("strong", null, m.en), h("span", {class:"ta", lang:"ta"}, m.ta),
+          h("span", {class:"chip " + (m.st === "live" ? "live" : m.st === "part" ? "part" : m.st === "demo" ? "demo" : "")}, m.label));
+        return el;
+      }))
+    )
+  );
+}
+
+function goAnalyze(text){
+  state.lastInput = text;
+  if (location.hash === "#analyze") route(); else location.hash = "#analyze";
+}
+function historyItem(x){
+  return h("button", {class:"item", type:"button", onclick:() => goAnalyze(x.input)},
+    scorePill(x.score),
+    h("div", {style:"min-width:0"}, h("div", {class:"u"}, x.input), h("div", {class:"d"}, CATS[x.cat].en + " · " + x.n + " findings · " + fmtTime(x.at))),
+    h("span", {class:"muted", "aria-hidden":"true"}, "›"));
+}
+
+const SAMPLES = [
+  {label:"DEMO · fake KYC SMS link", url:"http://sbi-yono-kyc-update.test/login/verify?ref=sms"},
+  {label:"DEMO · lookalike + redirect", url:"https://secure-login.paypa1.test/account/verify?redirect=https://paypa1.test/x"},
+  {label:"DEMO · IP + APK download", url:"http://203.0.113.24:8080/files/Aadhaar_Update.apk"},
+  {label:"DEMO · @ trick", url:"https://www.hdfcbank.com@login-verify.test/netbanking"},
+  {label:"DEMO · defanged report", url:"hxxps://amaz0n-refund[.]xyz/claim"},
+  {label:"Real site · onlinesbi.sbi", url:"https://www.onlinesbi.sbi/"}
+];
+
+let analyzeInput, resultHost;
+function viewAnalyze(){
+  analyzeInput = h("textarea", {id:"url-input", placeholder:"Paste a link, or a whole SMS containing a link", autocomplete:"off", autocapitalize:"off", spellcheck:"false"});
+  analyzeInput.value = state.lastInput || "";
+  resultHost = h("div", {class:"stack", id:"result", "aria-live":"polite"});
+  put(view, 
+    h("section", {class:"panel"},
+      h("h2", null, "Advanced URL Analyzer"),
+      h("div", {class:"stack"},
+        analyzeInput,
+        h("div", {class:"row"},
+          h("button", {class:"btn", type:"button", onclick:() => runAnalysis(analyzeInput.value)}, "Analyse link"),
+          h("button", {class:"btn ghost", type:"button", onclick:() => { analyzeInput.value = ""; state.lastInput = ""; put(resultHost); analyzeInput.focus(); }}, "Clear")),
+        h("p", {class:"small muted", style:"margin:0"}, "Analysis runs entirely on your phone. The link is not opened, fetched or sent anywhere."),
+        h("div", null, h("p", {class:"small muted", style:"margin:0 0 6px"}, "Try a sample (DEMO links use reserved .test domains and the 203.0.113.x documentation range):"),
+          h("div", {class:"samples"}, SAMPLES.map(sm => h("button", {type:"button", onclick:() => { analyzeInput.value = sm.url; runAnalysis(sm.url); }}, sm.label))))
+      )
+    ),
+    resultHost
+  );
+}
+
+function runAnalysis(text){
+  if (!resultHost){ viewAnalyze(); }
+  analyzeInput.value = text;
+  state.lastInput = text;
+  const r = analyzeUrl(text);
+  if (!r.ok){
+    put(resultHost, h("section", {class:"panel", style:"border-color:rgba(255,77,94,.45)"}, h("h2", null, "Could not analyse"), ...bi(r.error, r.errorTa)));
+    return;
+  }
+  state.history = state.history.filter(x => x.input !== r.input);
+  state.history.unshift({id:Date.now().toString(36), at:r.at, input:r.input, score:r.score, cat:r.cat, n:r.findings.length, host:r.host});
+  saveHistory();
+  renderResult(r);
+}
+
+function renderResult(r){
+  const C = CATS[r.cat];
+  const parts = r.parts;
+  const ext = h("div", {class:"ext"});
+  const consent = h("input", {type:"checkbox", id:"vt-consent"});
+  const host = r.host;
+  const links = [];
+  if (host){
+    links.push(h("a", {href:"https://www.virustotal.com/gui/domain/" + encodeURIComponent(host), target:"_blank", rel:"noopener noreferrer", "aria-disabled":"true"},
+      h("span", null, "VirusTotal · domain report"), h("span", null, "opens ↗")));
+    links.push(h("a", {href:"https://www.virustotal.com/gui/search/" + encodeURIComponent(r.normalized), target:"_blank", rel:"noopener noreferrer", "aria-disabled":"true"},
+      h("span", null, "VirusTotal · search full URL"), h("span", null, "opens ↗")));
+    links.push(h("a", {href:"https://urlhaus.abuse.ch/browse.php?search=" + encodeURIComponent(host), target:"_blank", rel:"noopener noreferrer", "aria-disabled":"true"},
+      h("span", null, "URLhaus · search host"), h("span", null, "opens ↗")));
+  }
+  consent.addEventListener("change", () => links.forEach(a => a.setAttribute("aria-disabled", consent.checked ? "false" : "true")));
+  ext.append(...links);
+
+  const reportHost = h("div");
+  const findingsEls = r.findings.map(f => h("details", {class:"finding s-" + f.sev},
+    h("summary", null,
+      h("div", {style:"min-width:0"},
+        state.lang !== "ta" ? h("div", {class:"t"}, f.title) : null,
+        state.lang !== "en" ? h("div", {class:"t ta", lang:"ta", style: state.lang === "both" ? "font-weight:500;font-size:13px;color:var(--muted)" : ""}, f.titleTa) : null),
+      h("div", {class:"row", style:"gap:6px;flex-wrap:nowrap"}, h("span", {class:"sev s-" + f.sev}, f.sev), h("span", {class:"mono small muted"}, "+" + f.pts))),
+    h("div", {class:"body"},
+      ...bi(f.detail, f.detailTa),
+      h("div", {class:"ev"}, "Evidence: " + f.evidence),
+      h("div", {class:"small muted mono"}, f.source + " · heuristic, not verified"))));
+
+  const rows = [];
+  if (r.url){
+    rows.push(["Protocol", r.url.protocol.replace(":","")], ["Host", r.host]);
+    if (parts) rows.push(["Registered domain", parts.registrable + (parts.registrable === r.host ? "" : "")], ["Top-level domain", parts.tld ? "." + parts.tld : "—"], ["Subdomains", parts.sub.length ? parts.sub.join(".") : "none"]);
+    if (r.url.port) rows.push(["Port", r.url.port]);
+    rows.push(["Path", r.url.pathname || "/"]);
+    const qp = [...r.url.searchParams.keys()];
+    rows.push(["Query parameters", qp.length ? qp.join(", ") : "none"]);
+  }
+
+  put(resultHost, 
+    r.extractedFrom ? h("div", {class:"notice"}, "Link extracted from the pasted text. Full message analysis (urgency, impersonation, payment requests) arrives in Phase 3.") : null,
+    h("section", {class:"panel", style:`border-color:color-mix(in srgb, ${C.color} 45%, var(--line))`},
+      h("div", {class:"verdict"},
+        gauge(r.score, C.color),
+        h("div", {class:"stack", style:"gap:6px;min-width:0"},
+          state.lang !== "ta" ? h("p", {class:"cat", style:`color:${C.color}`}, C.en) : null,
+          state.lang !== "en" ? h("p", {class:"cat ta", lang:"ta", style:`color:${C.color};font-size:${state.lang === "both" ? "15px" : "20px"}`}, C.ta) : null,
+          h("dl", {class:"meta"},
+            h("dt", null, "Confidence"), h("dd", null, CONF[r.conf].en),
+            h("dt", null, "Verified"), h("dd", null, "No · local heuristics only"),
+            h("dt", null, "Findings"), h("dd", null, r.findings.length + " (" + r.findings.filter(f => f.pts > 0).length + " scored)"),
+            h("dt", null, "Analysed"), h("dd", {class:"mono"}, r.normalized)))))
+    ,
+    h("section", {class:"panel"},
+      h("h2", null, "Recommended next action"),
+      ...bi(C.act, C.actTa),
+      h("div", {class:"notice warn"}, ...bi("A low score never means a site is safe. This engine checks how the link is built. It does not know whether the site is on any blocklist.",
+        "குறைந்த மதிப்பெண் என்றால் தளம் பாதுகாப்பானது என்று அர்த்தமல்ல. இந்த இயந்திரம் இணைப்பின் அமைப்பை மட்டுமே சோதிக்கிறது; தளம் எந்தத் தடைப்பட்டியலிலும் உள்ளதா என்பது அதற்குத் தெரியாது.")),
+    ),
+    h("section", {class:"panel"},
+      h("h2", null, h("span", null, "Findings"), h("span", {class:"mono", style:"text-transform:none"}, "tap to expand")),
+      findingsEls.length ? h("div", {class:"stack"}, findingsEls) : h("div", {class:"empty"}, "No heuristic rule matched. That is not proof the site is genuine.")
+    ),
+    rows.length ? h("section", {class:"panel"},
+      h("h2", null, "URL anatomy"),
+      h("div", {class:"tbl-wrap"}, h("table", null, h("tbody", null, rows.map(([k, v]) => h("tr", null, h("th", {scope:"row"}, k), h("td", {class:"mono"}, v)))))))
+      : null,
+    host ? h("section", {class:"panel"},
+      h("h2", null, "Threat intelligence lookup"),
+      h("p", {class:"small"}, "These buttons open the public websites of VirusTotal and URLhaus in Safari. No API key is used or stored. Tapping one sends the domain or URL to that service, and anything you submit on VirusTotal becomes visible to its community."),
+      h("label", {class:"check", for:"vt-consent"}, consent, h("span", null, "I understand this link will be shared with the service I open.")),
+      ext,
+      h("p", {class:"small muted", style:"margin:4px 0 0"}, "If VirusTotal shows no detections, that only means its partners have not flagged it yet.")
+    ) : null,
+    h("section", {class:"panel"},
+      h("h2", null, "Report"),
+      h("div", {class:"row"},
+        h("button", {class:"btn ghost sm", type:"button", onclick:() => copyText(reportText(r), reportHost)}, "Copy report as text")),
+      reportHost)
+  );
+}
+
+/* ---------- Cases ---------- */
+let caseFilter = {q:"", cat:"all"};
+function viewCases(sub){
+  if (sub === "demo") return viewDemoCase();
+  const q = h("input", {type:"search", id:"case-search", placeholder:"Search links", value:caseFilter.q});
+  const sel = h("select", {id:"case-filter", "aria-label":"Filter by risk"},
+    ...[["all","All risk levels"],["critical","Critical"],["high","High risk"],["caution","Caution"],["low","Low observed risk"]].map(([v, t]) => {
+      const o = h("option", {value:v}, t); if (v === caseFilter.cat) o.selected = true; return o; }));
+  const list = h("div", {class:"stack"});
+  const confirmBox = h("div");
+  const exportHost = h("div");
+  function draw(){
+    const items = state.history.filter(x => (caseFilter.cat === "all" || x.cat === caseFilter.cat) && x.input.toLowerCase().includes(caseFilter.q.toLowerCase()));
+    put(list, ...(items.length ? items.map(historyItem) : [h("div", {class:"empty"}, state.history.length ? "No cases match this filter." : "Your scan history will appear here. It is stored only on this device.")]));
+  }
+  q.addEventListener("input", () => { caseFilter.q = q.value; draw(); });
+  sel.addEventListener("change", () => { caseFilter.cat = sel.value; draw(); });
+  const clearBtn = h("button", {class:"btn danger sm", type:"button", onclick:() => {
+    put(confirmBox, h("div", {class:"notice warn row", style:"justify-content:space-between"},
+      h("span", null, "Delete all " + state.history.length + " saved scans from this device?"),
+      h("div", {class:"row"},
+        h("button", {class:"btn ghost sm", type:"button", onclick:() => put(confirmBox)}, "Keep"),
+        h("button", {class:"btn danger sm", type:"button", onclick:() => { state.history = []; saveHistory(); put(confirmBox); draw(); toast("History deleted"); }}, "Delete all"))));
+  }}, "Clear history");
+  const exportBtn = h("button", {class:"btn ghost sm", type:"button", onclick:() => {
+    const lines = ["JARVIS CYBER DEFENSE — SCAN HISTORY EXPORT", "Exported: " + new Date().toLocaleString(), "Heuristic scores only; not verified threat data.", ""];
+    state.history.forEach(x => lines.push(fmtTime(x.at) + " | " + x.score + "/100 " + CATS[x.cat].en + " | " + x.input));
+    copyText(lines.join("\n"), exportHost);
+  }}, "Copy history as text");
+
+  put(view, 
+    h("section", {class:"panel"},
+      h("h2", null, "Demonstration case"),
+      h("button", {class:"item", type:"button", onclick:() => { location.hash = "#case-demo"; }},
+        h("span", {class:"chip demo"}, "DEMO"),
+        h("div", {style:"min-width:0"}, h("div", {style:"font-weight:600;font-size:14px"}, "Fake SBI YONO KYC SMS"), h("div", {class:"d"}, "Worked example of a full investigation · demonstration data")),
+        h("span", {class:"muted"}, "›"))),
+    h("section", {class:"panel"},
+      h("h2", null, "Scan history"),
+      h("div", {class:"stack"},
+        h("div", {class:"row", style:"flex-wrap:nowrap"}, q, h("div", {style:"flex:0 0 42%"}, sel)),
+        confirmBox, list,
+        h("div", {class:"row"}, exportBtn, state.history.length ? clearBtn : null),
+        exportHost,
+        h("p", {class:"small muted", style:"margin:0"}, "Saved in this browser only. Safari can clear it if you clear website data, so copy out anything you need to keep.")))
+  );
+  draw();
+}
+
+function viewDemoCase(){
+  const smsText = "Dear Customer, your SBI YONO account will be BLOCKED today. Update your PAN/KYC immediately: http://sbi-yono-kyc-update.test/login/verify?ref=sms -SBI";
+  const r = analyzeUrl(smsText);
+  const indicators = [
+    ["Urgency manipulation","அவசர அழுத்தம்","\"will be BLOCKED today\", \"immediately\""],
+    ["Impersonation","ஆள்மாறாட்டம்","Claims to be SBI; signed \"-SBI\" but sent from an unknown number"],
+    ["Credential / KYC theft","KYC / தகவல் திருட்டு","Asks for PAN/KYC update through a link. Banks do not ask for KYC by SMS link."],
+    ["Suspicious link","சந்தேகத்துக்குரிய இணைப்பு","Domain is not sbi.co.in or onlinesbi.sbi; uses HTTP"]
+  ];
+  put(view, 
+    h("div", {class:"demo-banner"}, "DEMONSTRATION DATA · This is a made-up example, not a real incident. Domains use the reserved .test ending."),
+    h("section", {class:"panel"},
+      h("h2", null, h("span", null, "Case DEMO-001"), h("span", {class:"chip demo"}, "DEMO")),
+      h("h3", null, "Fake SBI YONO KYC SMS"),
+      h("p", {class:"small muted"}, "Scenario: you receive this SMS from a 10-digit mobile number."),
+      h("div", {class:"sms"}, smsText)),
+    h("section", {class:"panel"},
+      h("h2", null, "Message indicators"),
+      h("p", {class:"small muted"}, "Written by hand for this demo. Automatic message analysis is Phase 3."),
+      h("div", {class:"stack"}, indicators.map(([en, ta, ev]) => h("div", {class:"finding s-high"},
+        h("div", {class:"body", style:"padding-top:10px"},
+          state.lang !== "ta" ? h("div", {class:"t"}, en) : null,
+          state.lang !== "en" ? h("div", {class:"t ta", lang:"ta"}, ta) : null,
+          h("div", {class:"ev"}, ev)))))),
+    h("section", {class:"panel"},
+      h("h2", null, "Link analysis (live engine)"),
+      r.ok ? h("div", {class:"row", style:"flex-wrap:nowrap;align-items:center"}, scorePill(r.score),
+        h("div", {style:"min-width:0"}, h("div", {style:"font-weight:600"}, CATS[r.cat].en + " · " + r.findings.filter(f => f.pts > 0).length + " scored findings"),
+          h("div", {class:"small muted"}, r.findings.filter(f => f.pts > 0).map(f => f.title).join(" · ")))) : null,
+      h("div", {style:"margin-top:10px"}, h("button", {class:"btn ghost sm", type:"button", onclick:() => goAnalyze(smsText)}, "Open full analysis"))),
+    h("section", {class:"panel"},
+      h("h2", null, "Timeline (demo)"),
+      h("div", {class:"timeline"},
+        h("div", null, h("span", {class:"mono"}, "09:12 · Detection"), "SMS received from unknown mobile number."),
+        h("div", null, h("span", {class:"mono"}, "09:14 · Analysis"), "Link pasted into JARVIS. Score " + (r.ok ? r.score : "—") + "/100 from local heuristics."),
+        h("div", null, h("span", {class:"mono"}, "09:16 · Verification"), "User checks the YONO app directly: no KYC alert there."),
+        h("div", null, h("span", {class:"mono"}, "09:20 · Containment"), "Number blocked and reported as spam; SMS screenshot saved."),
+        h("div", null, h("span", {class:"mono"}, "09:25 · Lessons learned"), "Bank KYC requests come through the official app or branch, never an SMS link."))),
+    h("section", {class:"panel"},
+      h("h2", null, "Response steps"),
+      h("ul", {class:"plain"},
+        h("li", null, "Do not tap the link or reply to the SMS."),
+        h("li", null, "Open the official YONO app yourself to check for real alerts."),
+        h("li", null, "Report the number on the government's Sanchar Saathi portal (Chakshu) or at cybercrime.gov.in."),
+        h("li", null, "If you entered details: call 1930 and your bank's official helpline, then change your passwords.")),
+      h("div", {style:"margin-top:10px"}, ...bi("Phase 6 will turn these steps into a guided incident workflow with saved timelines.", "Phase 6-இல் இந்தப் படிகள் வழிகாட்டப்பட்ட சம்பவ நடவடிக்கையாகவும் சேமிக்கப்படும் காலவரிசையாகவும் மாறும்."))),
+    h("a", {href:"#cases", class:"small"}, "‹ Back to cases")
+  );
+}
+
+/* ---------- System ---------- */
+function viewSystem(){
+  const yes = (t) => h("span", {class:"chip live"}, t || "WORKS");
+  const part = (t) => h("span", {class:"chip part"}, t);
+  const no = (t) => h("span", {class:"chip no"}, t || "NOT POSSIBLE");
+  const plan = (t) => h("span", {class:"chip"}, t);
+  const table = (head, rows) => h("div", {class:"tbl-wrap"}, h("table", null,
+    h("thead", null, h("tr", null, head.map(x => h("th", null, x)))),
+    h("tbody", null, rows.map(r => h("tr", null, r.map(c => h("td", null, c)))))));
+
+  put(view, 
+    h("section", {class:"panel"},
+      h("h2", null, "Feature checklist · Phase 1"),
+      h("p", {class:"small muted"}, "Tick these off yourself on your iPhone."),
+      table(["Feature", "Status"], [
+        ["Dashboard with real local counts", yes()],
+        ["Local URL engine, 25+ transparent rules, 0–100 score", yes()],
+        ["Findings with evidence, source, confidence, next action", yes()],
+        ["Tamil + English explanations (toggle at top)", yes()],
+        ["Extracts a link from a pasted SMS", yes()],
+        ["VirusTotal / URLhaus lookup links with consent, no API key", yes()],
+        ["Scan history, search, filter (this device only)", yes()],
+        ["Copy report / history as text", yes()],
+        ["Demo investigation case, clearly labelled", yes()],
+        ["Add to Home Screen as an app icon", part("WORKS · OPENS IN SAFARI VIEW")],
+        ["Offline use", no("NOT IN THIS HOST")],
+        ["Download as PDF file", plan("PHASE 6")],
+        ["Automatic threat-intel API checks", plan("PHASE 7 · NEEDS PROXY")],
+        ["Full SMS / WhatsApp scam analysis", plan("PHASE 3")],
+        ["Voice input", plan("PHASE 7 · VIA SHORTCUTS")]
+      ])),
+    h("section", {class:"panel"},
+      h("h2", null, "iPhone 13 reality check"),
+      table(["Capability", "iPhone only?"], [
+        ["Native iOS app (Swift)", no("NEEDS MAC + XCODE")],
+        ["Web app in Safari (this)", yes()],
+        ["Scan other apps or read system logs", no()],
+        ["List all devices on your Wi-Fi", no()],
+        ["Ping / port scan / raw sockets", no()],
+        ["DNS lookups via DNS-over-HTTPS", part("POSSIBLE · P5")],
+        ["Call threat APIs securely", part("NEEDS FREE PROXY · P7")],
+        ["Read iOS settings (2FA, profiles)", no("GUIDED CHECKLIST · P4")],
+        ["Automation with Apple Shortcuts", yes("WORKS")]
+      ]),
+      h("p", {class:"small muted", style:"margin-top:8px"}, "Apple keeps apps sandboxed. No app from the App Store, including real antivirus brands, can scan your iPhone's internals. Anything claiming to is misleading you.")),
+    h("section", {class:"panel"},
+      h("h2", null, "Architecture"),
+      h("ul", {class:"plain"},
+        h("li", null, h("b", null, "Phase 1 (now): "), "one self-contained HTML file, hosted free as a Claude artifact link. All logic runs in Safari. Nothing leaves the phone unless you tap an external link."),
+        h("li", null, h("b", null, "Later: "), "move to GitHub Pages (free, editable from github.com in Safari) to get real PWA features: offline service worker, home-screen manifest, multi-file code."),
+        h("li", null, h("b", null, "Phase 7: "), "a free Cloudflare Worker holds API keys server-side and forwards requests to VirusTotal, AbuseIPDB, Safe Browsing or an AI model. Keys never sit in the app."),
+        h("li", null, h("b", null, "Shortcuts: "), "a Share-sheet shortcut that sends a copied link to JARVIS for analysis."))),
+    h("section", {class:"panel"},
+      h("h2", null, "Target folder structure"),
+      h("pre", {class:"tree"},
+`jarvis-cyber-defense/
+├── index.html              ← Phase 1 lives entirely here
+├── manifest.webmanifest    ← GitHub Pages stage
+├── sw.js                   ← offline cache (GitHub Pages stage)
+├── assets/icons/           ← home-screen icons
+├── css/app.css
+├── js/
+│   ├── app.js              ← router + views
+│   ├── engine/
+│   │   ├── url-engine.js   ← analyzeUrl()
+│   │   ├── rules-data.js   ← brands, shorteners, TLDs
+│   │   └── message-engine.js  (P3)
+│   ├── i18n/en.js, ta.js
+│   └── storage/store.js
+├── worker/                 ← Cloudflare Worker proxy (P7)
+│   └── index.js
+└── docs/CHECKLIST.md`)),
+    h("section", {class:"panel"},
+      h("h2", null, "Cost and limits"),
+      table(["Item", "Cost", "Limits"], [
+        ["This app + hosting", "₹0", "Link is private until you share it"],
+        ["GitHub Pages", "₹0", "Public repo for free tier"],
+        ["Cloudflare Workers", "₹0", "Daily request cap on free plan"],
+        ["VirusTotal API", "₹0 key", "Small per-minute and daily quota; non-commercial"],
+        ["URLhaus API", "₹0 key", "Free abuse.ch auth key"],
+        ["AbuseIPDB", "₹0 key", "Daily check limit on free plan"],
+        ["Google Safe Browsing", "₹0 key", "Non-commercial use"],
+        ["PhishTank", "—", "New API keys often unavailable"],
+        ["Claude / GPT API", "Paid", "No free unlimited tier; local mode stays free"]
+      ]),
+      h("p", {class:"small muted", style:"margin-top:8px"}, "Free quotas change. Each one will be checked against the provider's current page before it is wired up in Phase 7.")),
+    h("section", {class:"panel"},
+      h("h2", null, "Privacy"),
+      ...bi("This page makes no network requests with your data. Scan history is kept in this browser's local storage and never uploaded. External services are contacted only when you tick consent and tap a link. Passwords, OTPs and tokens are never stored.",
+        "இந்தப் பக்கம் உங்கள் தரவை எங்கும் அனுப்புவதில்லை. ஸ்கேன் வரலாறு இந்த உலாவியில் மட்டுமே சேமிக்கப்படும். நீங்கள் ஒப்புதல் அளித்து இணைப்பைத் தட்டினால் மட்டுமே வெளிச் சேவைகள் தொடர்பு கொள்ளப்படும். கடவுச்சொல், OTP சேமிக்கப்படுவதில்லை.")),
+    h("p", {class:"small muted mono", style:"text-align:center"}, "JARVIS Cyber Defense · Phase 1 · engine v" + ENGINE_VERSION)
+  );
+}
+
+/* ---------- router ---------- */
+function route(){
+  const hash = (location.hash || "#dashboard").slice(1);
+  const tab = hash === "case-demo" ? "cases" : (["dashboard","analyze","cases","system"].includes(hash) ? hash : "dashboard");
+  document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.tab === tab) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  resultHost = null;
+  if (tab === "dashboard") viewDashboard();
+  else if (tab === "analyze"){ viewAnalyze(); if (state.lastInput) runAnalysis(state.lastInput); }
+  else if (tab === "cases") viewCases(hash === "case-demo" ? "demo" : null);
+  else viewSystem();
+  window.scrollTo(0, 0);
+}
+function setLang(l){
+  state.lang = l; store.set("jcd.lang", l);
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l ? "true" : "false"));
+  route();
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+window.addEventListener("hashchange", route);
+document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === state.lang ? "true" : "false"));
+route();
+</script>
